@@ -1,0 +1,59 @@
+{
+ "name": "imb_single_branch_logit_adjusted",
+ "seed": 0,
+ "cfg": {
+  "model": "mini_inception",
+  "model_kwargs": {
+   "branches": "single"
+  },
+  "scenario": "imbalanced",
+  "ratio": 0.01,
+  "epochs": 8,
+  "batch_size": 128,
+  "opt": "adamw",
+  "lr": 0.003,
+  "wd": 0.0005,
+  "sched": "onecycle",
+  "aug": true,
+  "loss": "logit_adjusted",
+  "label_smoothing": 0.0,
+  "sampler": "shuffle",
+  "drw_frac": 0.7,
+  "synthetic": null,
+  "init_from": null,
+  "extra_labeled": null,
+  "save_model": false,
+  "threads": 2,
+  "name": "imb_single_branch_logit_adjusted"
+ },
+ "n_params": 408202,
+ "train_counts": [
+  4423,
+  5242,
+  45,
+  4631,
+  4342,
+  39,
+  4418,
+  4765,
+  44,
+  4449
+ ],
+ "train_sec": 611.15700340271,
+ "infer_ms_per_img": 0.8496658802032471,
+ "test_acc": 0.9909,
+ "test_macro_f1": 0.9908468058943383,
+ "test_recall": [
+  0.9948979591836735,
+  0.9903083700440528,
+  0.9806201550387597,
+  0.994059405940594,
+  0.9989816700610998,
+  0.9910313901345291,
+  0.9895615866388309,
+  0.9922178988326849,
+  0.9856262833675564,
+  0.9920713577799801
+ ],
+ "minority_recall": 0.9857592761802817
+}

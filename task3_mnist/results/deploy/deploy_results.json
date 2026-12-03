@@ -1,0 +1,29 @@
+[
+ {
+  "variant": "PyTorch FP32",
+  "test_acc_%": 98.49,
+  "minority_recall_%": 97.00071733318086,
+  "agree_with_pytorch_%": 100.0,
+  "size_KB": 459.8515625,
+  "latency_ms_batch1": 3.0408999882638454,
+  "latency_ms_batch256": 121.78230000426993
+ },
+ {
+  "variant": "ONNX Runtime FP32",
+  "test_acc_%": 98.49,
+  "minority_recall_%": 97.00071733318086,
+  "agree_with_pytorch_%": 100.0,
+  "size_KB": 477.7099609375,
+  "latency_ms_batch1": 0.4824499919777736,
+  "latency_ms_batch256": 28.478999985964037
+ },
+ {
+  "variant": "ONNX Runtime INT8",
+  "test_acc_%": 98.42,
+  "minority_recall_%": 96.65027044568498,
+  "agree_with_pytorch_%": 99.37,
+  "size_KB": 218.89453125,
+  "latency_ms_batch1": 1.5588999958708882,
+  "latency_ms_batch256": 106.79905000142753
+ }
+]

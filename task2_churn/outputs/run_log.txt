@@ -1,0 +1,57 @@
+train (165034, 14), test (110023, 13)
+missing values: train=0, test=0
+exact duplicate rows (features+target): 123; feature-identical rows with conflicting labels: 52
+churn rate: 0.2116
+dropped identifier columns: id, CustomerId, Surname (row/customer IDs and surnames carry no causal signal and would not generalise to new customers)
+DEV 132,027 rows (5-fold CV) | HOLD-OUT 33,007 rows (scored once at the end)
+adversarial validation AUC (train vs test) = 0.5011  (~0.5 means no covariate shift)
+
+[feature set check]
+  base features   : CV AUC 0.88953 ± 0.00174
+  base + engineered: CV AUC 0.88926 ± 0.00184
+  paired fold difference = -0.00028 ± 0.00018 -> use engineered features: False
+
+[5-fold CV on DEV]
+  LogisticRegression CV AUC 0.87070 ± 0.00218   (2s)
+  RandomForest       CV AUC 0.88594 ± 0.00201   (40s)
+  XGBoost            CV AUC 0.88966 ± 0.00172   (23s)
+  LightGBM           CV AUC 0.88953 ± 0.00174   (33s)
+  CatBoost           CV AUC 0.88899 ± 0.00157   (623s)
+
+[greedy forward selection on OOF AUC]
+  step  1: + XGBoost            OOF AUC 0.88965
+  step  2: + LightGBM           OOF AUC 0.88974
+  step  3: + CatBoost           OOF AUC 0.88974
+  step  4: + XGBoost            OOF AUC 0.88977
+  step  5: + LightGBM           OOF AUC 0.88977
+  step  6: + RandomForest       OOF AUC 0.88978
+  step  7: + XGBoost            OOF AUC 0.88980
+  step  8: + XGBoost            OOF AUC 0.88981
+  step  9: + LightGBM           OOF AUC 0.88982
+  final weights: XGBoost=0.44, LightGBM=0.33, CatBoost=0.11, RandomForest=0.11
+  F1-optimal threshold on DEV OOF = 0.331 (OOF F1 0.6667)
+
+[HOLD-OUT evaluation: models refit on all DEV rows]
+  LogisticRegression AUC 0.86973  PR-AUC 0.6833  logloss 0.3450  F1 0.6372 @ 0.337  P 0.610  R 0.666
+  RandomForest       AUC 0.88624  PR-AUC 0.7221  logloss 0.3239  F1 0.6594 @ 0.342  P 0.646  R 0.673
+  XGBoost            AUC 0.89047  PR-AUC 0.7313  logloss 0.3184  F1 0.6647 @ 0.317  P 0.634  R 0.698
+  LightGBM           AUC 0.89018  PR-AUC 0.7310  logloss 0.3188  F1 0.6638 @ 0.331  P 0.645  R 0.684
+  CatBoost           AUC 0.89008  PR-AUC 0.7301  logloss 0.3189  F1 0.6657 @ 0.336  P 0.649  R 0.683
+  Blend (final)      AUC 0.89053  PR-AUC 0.7314  logloss 0.3183  F1 0.6648 @ 0.331  P 0.645  R 0.686
+
+[robustness checks]
+  plateau: 3x3 grid around the chosen LightGBM setting, AUC range 0.88748-0.88964 (spread 0.00216)
+  label permutation: CV AUC with shuffled labels = 0.5023 (real: 0.8895)
+  two halves (train on one half, score the other):
+    CatBoost           half1->2 0.88842   half2->1 0.88740
+    LightGBM           half1->2 0.88832   half2->1 0.88806
+    LogisticRegression half1->2 0.87108   half2->1 0.87003
+    RandomForest       half1->2 0.88484   half2->1 0.88454
+    XGBoost            half1->2 0.88888   half2->1 0.88858
+  CV vs hold-out AUC gap (blend): -0.00069
+  top SHAP features: NumOfProducts (1.029), Age (0.802), IsActiveMember (0.555), Gender (0.313), Geography (0.233), Balance (0.208)
+
+[refit on all of train.csv -> predict test.csv]
+  test predictions: mean P(Exited) = 0.2113, predicted churners @ 0.331 = 25,136 / 110,023
+
+Done in 1571s. Outputs in task2_churn/outputs/

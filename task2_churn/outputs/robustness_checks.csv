@@ -1,0 +1,6 @@
+check,result,pass
+plateau (LightGBM 3x3 grid),AUC 0.8875-0.8896,True
+"label permutation (LightGBM, 2 shuffles)",AUC 0.5023,True
+two halves: Spearman rank corr. of model AUCs,0.90,True
+two halves: max |AUC difference|,0.0011,True
+CV AUC - hold-out AUC (blend),-0.0007,True

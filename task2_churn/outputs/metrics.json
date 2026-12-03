@@ -1,0 +1,76 @@
+{
+  "data": {
+    "train_rows": 165034,
+    "test_rows": 110023,
+    "churn_rate": 0.21159882206090866,
+    "adversarial_validation_auc": 0.5011487407030377
+  },
+  "use_engineered_features": false,
+  "blend_weights": {
+    "XGBoost": 0.4444444444444444,
+    "LightGBM": 0.3333333333333333,
+    "CatBoost": 0.1111111111111111,
+    "RandomForest": 0.1111111111111111
+  },
+  "threshold_f1_optimal": 0.33121738261505174,
+  "final_holdout": {
+    "holdout_roc_auc": 0.8905287557543927,
+    "holdout_pr_auc": 0.7314054432545478,
+    "holdout_log_loss": 0.318312139927818,
+    "holdout_brier": 0.09769182909864771,
+    "holdout_threshold": 0.33121738261505174,
+    "holdout_f1": 0.6647711511789182,
+    "holdout_precision": 0.6445669714900484,
+    "holdout_recall": 0.686282932416953,
+    "holdout_accuracy": 0.8535462174690217
+  },
+  "final_cv_auc": [
+    0.8898387397610843,
+    0.0017103226080877468
+  ],
+  "confusion_matrix_holdout": [
+    {
+      "threshold": 0.5,
+      "TN": 24720,
+      "FP": 1303,
+      "FN": 3107,
+      "TP": 3877
+    },
+    {
+      "threshold": 0.3312,
+      "TN": 23380,
+      "FP": 2643,
+      "FN": 2191,
+      "TP": 4793
+    }
+  ],
+  "robustness_checks": [
+    {
+      "check": "plateau (LightGBM 3x3 grid)",
+      "result": "AUC 0.8875-0.8896",
+      "pass": true
+    },
+    {
+      "check": "label permutation (LightGBM, 2 shuffles)",
+      "result": "AUC 0.5023",
+      "pass": true
+    },
+    {
+      "check": "two halves: Spearman rank corr. of model AUCs",
+      "result": "0.90",
+      "pass": true
+    },
+    {
+      "check": "two halves: max |AUC difference|",
+      "result": "0.0011",
+      "pass": true
+    },
+    {
+      "check": "CV AUC - hold-out AUC (blend)",
+      "result": "-0.0007",
+      "pass": true
+    }
+  ],
+  "runtime_seconds": 1571.2,
+  "quick_mode": false
+}

@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+catboost_info/
+# MNIST is downloaded by torchvision on first run
+task3_mnist/data/
+# The bank-churn data belongs to the assignment provider and is not redistributed;
+# put train.csv / test.csv in task2_churn/data/ to run main.py
+task2_churn/data/
+# cVAE weights are not needed by the notebook (the generated samples are committed)
+task3_mnist/results/cvae/cvae.pt

@@ -1,0 +1,59 @@
+{
+ "name": "mi_single_branch",
+ "seed": 0,
+ "cfg": {
+  "model": "mini_inception",
+  "model_kwargs": {
+   "branches": "single"
+  },
+  "scenario": "balanced",
+  "ratio": 0.01,
+  "epochs": 8,
+  "batch_size": 128,
+  "opt": "adamw",
+  "lr": 0.003,
+  "wd": 0.0005,
+  "sched": "onecycle",
+  "aug": true,
+  "loss": "ce",
+  "label_smoothing": 0.1,
+  "sampler": "shuffle",
+  "drw_frac": 0.7,
+  "synthetic": null,
+  "init_from": null,
+  "extra_labeled": null,
+  "save_model": false,
+  "threads": 2,
+  "name": "mi_single_branch"
+ },
+ "n_params": 408202,
+ "train_counts": [
+  5423,
+  6242,
+  5458,
+  5631,
+  5342,
+  4921,
+  5418,
+  5765,
+  5351,
+  5449
+ ],
+ "train_sec": 1681.8500754833221,
+ "infer_ms_per_img": 1.2861649990081787,
+ "test_acc": 0.997,
+ "test_macro_f1": 0.9969810935588164,
+ "test_recall": [
+  0.9989795918367347,
+  0.9973568281938326,
+  0.998062015503876,
+  1.0,
+  0.9979633401221996,
+  0.9943946188340808,
+  0.9958246346555324,
+  0.9980544747081712,
+  0.9969199178644764,
+  0.9920713577799801
+ ],
+ "minority_recall": 0.9964588507341444
+}
