@@ -2,8 +2,8 @@
 
 ```bash
 cd task2_churn
-python main.py            # full run, ~25 min on a 12-core CPU (CatBoost is most of it), no GPU
-python main.py --quick    # 20k-row smoke test, ~2-3 min
+python main.py            # full run, ~10–25 min on a 12-core CPU (CatBoost is most of it), no GPU
+python main.py --quick    # 20k-row smoke test, ≈2–3 min
 ```
 
 `train.csv` / `test.csv` are expected in `task2_churn/data/` (`--data-dir` to change). The data files are not in this repository (they belong to the assignment provider); copy them there before running.
@@ -48,11 +48,11 @@ Hold-out confusion matrix (33,007 customers):
 Every decision (features, model weights, threshold) is made with **5-fold CV on DEV only**; the hold-out is scored **once**, at the end, so its numbers are an unbiased estimate. The final models are then refit on all of `train.csv` to predict `test.csv`.
 
 ### 2. Data checks
-* No missing values; 123 exact duplicate rows and 52 feature-identical rows with conflicting labels (kept – too few to matter).
+* No missing values; ignoring the ID columns, 123 rows duplicate another row's features and label, and 52 feature combinations (104 rows) appear with both labels (kept – too few to matter).
 * **Identifiers removed**: `id`, `CustomerId`, `Surname`. They identify a customer but do not describe behaviour, so a model that used them would not generalise to new customers.
 * **Adversarial validation**: a classifier trying to tell `train.csv` from `test.csv` rows scores AUC **0.501**, i.e. the test set comes from the same distribution, so CV scores should transfer.
 
-### 3. What drives churn (plots 01–06, 13)
+### 3. What is associated with churn (plots 01–06, 13)
 * **Number of products** is the strongest signal and is non-monotonic: churn is 35 % with 1 product, **6 %** with 2, and **88 %** with 3–4.
 * **Age**: churn rises from 8 % (≤30) to 61 % (51–60) and drops after 60.
 * **Inactive members** churn 2.4× more (30 % vs 13 %); **Germany** 38 % vs 17 % for France/Spain; **female** 28 % vs 16 % male.
@@ -70,12 +70,12 @@ SHAP (plot 13) ranks the same features: NumOfProducts, Age, IsActiveMember, Gend
 | CatBoost | 0.8890 ± 0.0016 | 0.8901 | 0.730 |
 | **Blend (final)** | **0.8898 ± 0.0017** | **0.8905** | **0.731** |
 
-The linear baseline is clearly behind (the NumOfProducts and Age effects are non-linear); the three gradient-boosting libraries are statistically tied.
+The linear baseline is clearly behind (the NumOfProducts and Age effects are non-linear); the three gradient-boosting libraries are within 0.0007 CV AUC of each other, far inside the fold-to-fold spread (0.0017).
 
 **Feature engineering was tested, not assumed.** Five domain features (zero balance, balance per product, age × active, senior flag, two-products flag) changed CV AUC by **−0.0003 ± 0.0002** (paired by fold), so they were **not** used. Trees already find these interactions.
 
 ### 5. Blending, step by step
-Greedy forward selection on out-of-fold AUC (Caruana et al., 2004) adds one model at a time and logs the gain (`ensemble_steps.csv`): XGBoost alone 0.88965 → blend 0.88982.
+Greedy forward selection on out-of-fold AUC (Caruana et al., 2004) adds one model at a time and logs the gain (`ensemble_steps.csv`): XGBoost alone 0.88965 → blend 0.88982. The blend's CV AUC (0.8898) is measured on the same out-of-fold predictions used to pick its weights, so it is slightly optimistic.
 The blend gains only +0.0002 AUC, ten times smaller than the fold-to-fold standard deviation (0.0017), and its hold-out F1 (0.6648) is the same as CatBoost alone (0.6657) within noise. The blend was fixed on DEV out-of-fold AUC / log-loss before the hold-out was scored, so it is reported as the final model rather than swapped after looking at hold-out numbers. It does not hurt, but it does not clearly help either: **in production I would ship LightGBM or XGBoost alone** – one model is simpler to monitor and retrain for practically the same accuracy.
 
 ### 6. Robustness checks

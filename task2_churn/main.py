@@ -2,7 +2,7 @@
 Task 2 - Bank customer churn: predict the probability of `Exited`.
 
 Run:
-    python main.py                # full run (~25 min on a 12-core CPU; CatBoost takes most of it)
+    python main.py                # full run (~10–25 min on a 12-core CPU; CatBoost takes most of it)
     python main.py --quick        # smoke test on a 20k-row sample (~2-3 min)
 
 Outputs (written to ./outputs):
@@ -154,7 +154,7 @@ def make_model(name: str, X: pd.DataFrame, quick: bool = False):
     raise ValueError(name)
 
 
-def fit_predict(name: str, X_tr, y_tr, X_te, quick=False) -> np.ndarray:
+def fit_predict(name: str, X_tr, y_tr, X_te, quick=False) -> tuple:
     model = make_model(name, X_tr, quick)
     if name == "CatBoost":
         X_tr = X_tr.astype({c: str for c in CAT_COLS})
@@ -279,7 +279,7 @@ def plot_eda(train: pd.DataFrame, test: pd.DataFrame, P: Path):
     axes[0, 0].legend(fontsize=8)
     savefig(fig, P / "03_churn_rate_by_category.png")
 
-    # 4. churn rate vs age (the single strongest feature) with 95% CI
+    # 4. churn rate vs age (second only to NumOfProducts in the SHAP ranking) with 95% CI
     fig, ax = plt.subplots(figsize=(7, 3.5))
     b = pd.cut(train["Age"], bins=np.arange(18, 93, 3))
     g = train.groupby(b, observed=True)[TARGET].agg(["mean", "size"])
@@ -465,8 +465,10 @@ def main():
     log(f"missing values: train={int(train.isna().sum().sum())}, test={int(test.isna().sum().sum())}")
     feat_cols = CAT_COLS + BASE_NUM
     dup = int(train.duplicated(subset=feat_cols + [TARGET]).sum())
-    conflict = int(train.groupby(feat_cols, observed=True)[TARGET].nunique().gt(1).sum())
-    log(f"exact duplicate rows (features+target): {dup:,}; feature-identical rows with conflicting labels: {conflict:,}")
+    nlab = train.groupby(feat_cols, observed=True)[TARGET].agg(["nunique", "size"])
+    conflict = nlab[nlab["nunique"] > 1]
+    log(f"ignoring the ID columns, {dup:,} rows duplicate another row's features and label, and {len(conflict):,} "
+        f"feature combinations ({int(conflict['size'].sum()):,} rows) appear with both labels")
     log(f"churn rate: {train[TARGET].mean():.4f}")
     log("dropped identifier columns: " + ", ".join(ID_COLS) + " (row/customer IDs and surnames carry no causal signal "
         "and would not generalise to new customers)")
@@ -565,7 +567,6 @@ def main():
     log("\n[robustness checks]")
     rob = []
     # 7a. plateau: neighbourhood of LightGBM hyper-parameters
-    from lightgbm import LGBMClassifier
     grid = []
     folds3 = list(StratifiedKFold(3, shuffle=True, random_state=SEED).split(X_dev, y_dev))
     for nl in (15, 31, 63):

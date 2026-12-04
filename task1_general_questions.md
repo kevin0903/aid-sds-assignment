@@ -6,7 +6,7 @@
 
 **Python.** It is the language of every data and modelling project I have delivered:
 
-- **AUO (AOI engineering)** – deep-learning defect classification to filter AOI over-kill images, an Auto-encoder for unsupervised broken-glass detection, particle detection and counting, and a defect-image generator to make up for rare samples (Keras / TensorFlow, PyTorch, OpenCV).
+- **AUO (AOI engineering)** – deep-learning defect classification to filter AOI overkill images, an autoencoder for unsupervised broken-glass detection, particle detection and counting, and a defect-image generator to make up for rare samples (Keras / TensorFlow, PyTorch, OpenCV).
 - **Vanguard International Semiconductor (VIS)** – a YOLOv3 safety-detection system built from images exported from the fab's CCTV recorders, plus the web-based relabel-and-retrain platform around it.
 - **Academic Accelerator** – crawlers, data cleaning, PostgreSQL and the Django back end.
 - **Personal project (last year)** – a Taiwan-stock data system that receives tick data from a broker API, builds 1-minute bars, runs back-tests and is guarded by several hundred automated tests.

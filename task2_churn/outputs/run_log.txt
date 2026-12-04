@@ -1,6 +1,6 @@
 train (165034, 14), test (110023, 13)
 missing values: train=0, test=0
-exact duplicate rows (features+target): 123; feature-identical rows with conflicting labels: 52
+ignoring the ID columns, 123 rows duplicate another row's features and label, and 52 feature combinations (104 rows) appear with both labels
 churn rate: 0.2116
 dropped identifier columns: id, CustomerId, Surname (row/customer IDs and surnames carry no causal signal and would not generalise to new customers)
 DEV 132,027 rows (5-fold CV) | HOLD-OUT 33,007 rows (scored once at the end)

@@ -121,7 +121,7 @@ def fmt(df: pd.DataFrame, cols, pct=PCT):
     for c in cols:
         if c + "_std" in df:
             k = 100 if c in pct else 1
-            d = 2 if (c in pct or c == "error_%") else 3
+            d = 2 if c in pct else 3
             cells = []
             for _, r in df.iterrows():
                 m = r[c] * k
@@ -263,7 +263,7 @@ def plot_learning_curves(names_labels, fname, key="val_acc", title="Validation a
         axes[0].plot(ep, L.mean(0), "-o", ms=3, color=c, label=lab)
         axes[1].plot(ep, 100 * H.mean(0), "-o", ms=3, color=c, label=lab)
         axes[1].fill_between(ep, 100 * H.min(0), 100 * H.max(0), color=c, alpha=0.15)
-    axes[0].set(title="Training loss (label smoothing 0.1 puts a floor near 0.5)", xlabel="epoch", yscale="log")
+    axes[0].set(title="Training loss (Mini-Inception, label smoothing 0.1: floor near 0.5)", xlabel="epoch", yscale="log")
     axes[1].set(title=title, xlabel="epoch", ylabel="%")
     lo = axes[1].get_ylim()
     axes[1].set_ylim(max(lo[0], 97.0), 100)
@@ -452,7 +452,7 @@ def plot_ratio_sweep(fname="ratio_sweep"):
             ms = [metrics_from_logits(x["logits"]) for x in rs]
             mr.append((np.mean([m["minority_recall"] for m in ms]), np.std([m["minority_recall"] for m in ms], ddof=1)))
             f1.append((np.mean([m["macro_f1"] for m in ms]), np.std([m["macro_f1"] for m in ms], ddof=1)))
-            n_img.append(int(np.mean([rs[0]["train_counts"][k] for k in MINORITY_LIST()])))
+            n_img.append(int(np.mean([rs[0]["train_counts"][k] for k in D.MINORITY])))
             rows.append({"method": lab, "ratio": r, "rare images per class": n_img[-1],
                          "minority recall %": 100 * mr[-1][0], "macro-F1 %": 100 * f1[-1][0]})
         c = PALETTE[i]
@@ -470,10 +470,6 @@ def plot_ratio_sweep(fname="ratio_sweep"):
         ax.legend(fontsize=8)
     save(fig, fname)
     return pd.DataFrame(rows)
-
-
-def MINORITY_LIST():
-    return list(D.MINORITY)
 
 
 def plot_hitl(fname="hitl"):
@@ -535,7 +531,7 @@ def lr_range_test(lr_min=1e-5, lr_max=1.0, steps=250, threads=4, fname="lr_range
         opt = (torch.optim.AdamW(m.parameters(), lr=lr_min, weight_decay=5e-4) if opt_name == "adamw"
                else torch.optim.SGD(m.parameters(), lr=lr_min, momentum=0.9, nesterov=True))
         mult = (lr_max / lr_min) ** (1 / steps)
-        lrs, losses, avg = [], [], None
+        lrs, losses, avg = [], [], 0.0
         it = D.iterate_batches(tr, 128, g, "shuffle", True)
         for s in range(steps):
             xb, yb = next(it)
@@ -544,9 +540,9 @@ def lr_range_test(lr_min=1e-5, lr_max=1.0, steps=250, threads=4, fname="lr_range
             loss = torch.nn.functional.cross_entropy(m(xb), yb)
             loss.backward()
             opt.step()
-            avg = loss.item() if avg is None else 0.9 * avg + 0.1 * loss.item()
-            lrs.append(opt.param_groups[0]["lr"]); losses.append(avg / (1 - 0.9 ** (s + 1)) if s < 10 else avg)
-            if avg > 4 * min(losses):
+            avg = 0.9 * avg + 0.1 * loss.item()  # exponential moving average, bias-corrected below
+            lrs.append(opt.param_groups[0]["lr"]); losses.append(avg / (1 - 0.9 ** (s + 1)))
+            if losses[-1] > 4 * min(losses):
                 break
             for pg in opt.param_groups:
                 pg["lr"] *= mult

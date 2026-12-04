@@ -9,7 +9,7 @@
     python -m src.experiments --group all        # everything above (the results in this repo)
     python -m src.experiments --group extra      # optional: third seed for the 2-seed groups
 
-Each (config, seed) is an independent process (2 CPU threads each, 6 in parallel).
+Each (config, seed) is an independent process (2 CPU threads each, 6 in parallel by default; --workers to change).
 Finished runs are skipped, so the script can be stopped and resumed.
 """
 from __future__ import annotations
@@ -61,7 +61,7 @@ GROUPS: dict[str, list[dict]] = {
     "imbalance": [
         dict(name="imb_ce", model=MI, **IMB, save_model=True),
         dict(name="imb_weighted_ce", model=MI, **IMB, loss="weighted_ce"),
-        # documents a pitfall (see losses.WeightedCE); already run once, so it is skipped
+        # documents a pitfall (see losses.WeightedCE): built-in class weights + label smoothing collapse training
         dict(name="imb_weighted_ce_torch_builtin_ls", model=MI, **IMB, loss="weighted_ce_torch_builtin"),
         dict(name="imb_cb_ce", model=MI, **IMB, loss="cb_ce"),
         dict(name="imb_oversample", model=MI, **IMB, sampler="balanced"),
@@ -116,7 +116,7 @@ def _job(cfg, seed):
     return cfg["name"], seed, meta["test_acc"], meta["test_macro_f1"], meta["minority_recall"], time.time() - t
 
 
-def run_group(cfgs, seeds=SEEDS, workers=5):
+def run_group(cfgs, seeds=SEEDS, workers=6):
     jobs = [(c, s) for c in cfgs for s in seeds if not (run_dir(c["name"], s) / "meta.json").exists()]
     print(f"{len(jobs)} runs to do", flush=True)
     if not jobs:
@@ -145,7 +145,7 @@ def run_cvae(n_per_class=1000):
     print(f"saved {len(y)} synthetic images -> {cvae_path()}")
 
 
-def run_hitl(budgets=(100, 300, 1000), seeds=SEEDS, workers=5):
+def run_hitl(budgets=(100, 300, 1000), seeds=SEEDS, workers=6):
     """Human-in-the-loop simulation (the relabel-and-retrain loop of a deployed classifier).
     A trained imbalanced model is 'deployed' on a new unlabelled batch with the same class mix as
     the training data (7,030 images: 1,000 of each common digit, 10 of each rare digit = 0.4 % rare;

@@ -54,63 +54,66 @@ def run(run_name="imb_logit_adjusted", seed=0, threads=4):
     # ONNX's C++ file I/O on Windows cannot open paths with non-ASCII characters, so the export and
     # quantisation run in an ASCII temp folder; the two final models are copied to results/deploy.
     work = Path(tempfile.mkdtemp(prefix="onnx_"))
-    fp32 = work / "mini_inception_fp32.onnx"
-    torch.onnx.export(m, torch.zeros(1, 1, 28, 28), str(fp32), input_names=["image"], output_names=["logits"],
-                      dynamic_axes={"image": {0: "batch"}, "logits": {0: "batch"}}, opset_version=17, dynamo=False)
-    pre = work / "mini_inception_fp32_pre.onnx"
-    quant_pre_process(str(fp32), str(pre))
+    try:
+        fp32 = work / "mini_inception_fp32.onnx"
+        torch.onnx.export(m, torch.zeros(1, 1, 28, 28), str(fp32), input_names=["image"], output_names=["logits"],
+                          dynamic_axes={"image": {0: "batch"}, "logits": {0: "batch"}}, opset_version=17, dynamo=False)
+        pre = work / "mini_inception_fp32_pre.onnx"
+        quant_pre_process(str(fp32), str(pre))
 
-    class Reader(CalibrationDataReader):
-        """Calibration on 512 *training* images (class-balanced so the rare digits are represented)."""
+        class Reader(CalibrationDataReader):
+            """Calibration on 512 *training* images (class-balanced so the rare digits are represented)."""
 
-        def __init__(self):
-            g = torch.Generator().manual_seed(0)
-            idx = D.class_balanced_indices(train.y, 512, g)
-            x = D.to_float(train.x[idx]).numpy()
-            self.it = iter([{"image": x[i:i + 32]} for i in range(0, 512, 32)])
+            def __init__(self):
+                g = torch.Generator().manual_seed(0)
+                idx = D.class_balanced_indices(train.y, 512, g)
+                x = D.to_float(train.x[idx]).numpy()
+                self.it = iter([{"image": x[i:i + 32]} for i in range(0, 512, 32)])
 
-        def get_next(self):
-            return next(self.it, None)
+            def get_next(self):
+                return next(self.it, None)
 
-    int8 = work / "mini_inception_int8.onnx"
-    quantize_static(str(pre), str(int8), Reader(), quant_format=QuantFormat.QDQ, per_channel=True,
-                    activation_type=QuantType.QUInt8, weight_type=QuantType.QInt8)
+        int8 = work / "mini_inception_int8.onnx"
+        quantize_static(str(pre), str(int8), Reader(), quant_format=QuantFormat.QDQ, per_channel=True,
+                        activation_type=QuantType.QUInt8, weight_type=QuantType.QInt8)
 
-    so = ort.SessionOptions()
-    so.intra_op_num_threads = threads
-    sessions = {"ONNX Runtime FP32": ort.InferenceSession(str(fp32), so, providers=["CPUExecutionProvider"]),
-                "ONNX Runtime INT8": ort.InferenceSession(str(int8), so, providers=["CPUExecutionProvider"])}
+        so = ort.SessionOptions()
+        so.intra_op_num_threads = threads
+        sessions = {"ONNX Runtime FP32": ort.InferenceSession(str(fp32), so, providers=["CPUExecutionProvider"]),
+                    "ONNX Runtime INT8": ort.InferenceSession(str(int8), so, providers=["CPUExecutionProvider"])}
 
-    def torch_fn(x):
-        with torch.no_grad():
-            return m(torch.from_numpy(x)).numpy()
+        def torch_fn(x):
+            with torch.no_grad():
+                return m(torch.from_numpy(x)).numpy()
 
-    rows = []
-    variants = [("PyTorch FP32", torch_fn, None)] + [(k, (lambda s: lambda x: s.run(None, {"image": x})[0])(s), k)
-                                                       for k, s in sessions.items()]
-    ref = None
-    for name, fn, key in variants:
-        logits = np.concatenate([fn(xt[i:i + 500]) for i in range(0, len(xt), 500)])
-        pred = logits.argmax(1)
-        if ref is None:
-            ref = pred
-        rec = [(pred[yt == k] == k).mean() for k in range(10)]
-        size = os.path.getsize(fp32 if key == "ONNX Runtime FP32" else int8) / 1024 if key else \
-            sum(p.numel() * 4 for p in m.parameters()) / 1024
-        rows.append({
-            "variant": name, "test_acc_%": float(100 * (pred == yt).mean()),
-            "minority_recall_%": float(100 * np.mean([rec[k] for k in D.MINORITY])),
-            "agree_with_pytorch_%": float(100 * (pred == ref).mean()),
-            "size_KB": float(size),
-            "latency_ms_batch1": _latency(fn, xt[:1]),
-            "latency_ms_batch256": _latency(fn, xt[:256], reps=30, warm=5),
-        })
-    shutil.copy(fp32, out / fp32.name)
-    shutil.copy(int8, out / int8.name)
-    (out / "deploy_results.json").write_text(json.dumps(rows, indent=1))
-    for r in rows:
-        print({k: (round(v, 3) if isinstance(v, float) else v) for k, v in r.items()})
-    return rows
+        rows = []
+        variants = [("PyTorch FP32", torch_fn, None)] + [(k, (lambda s: lambda x: s.run(None, {"image": x})[0])(s), k)
+                                                           for k, s in sessions.items()]
+        ref = None
+        for name, fn, key in variants:
+            logits = np.concatenate([fn(xt[i:i + 500]) for i in range(0, len(xt), 500)])
+            pred = logits.argmax(1)
+            if ref is None:
+                ref = pred
+            rec = [(pred[yt == k] == k).mean() for k in range(10)]
+            size = os.path.getsize(fp32 if key == "ONNX Runtime FP32" else int8) / 1024 if key else \
+                sum(p.numel() * 4 for p in m.parameters()) / 1024
+            rows.append({
+                "variant": name, "test_acc_%": float(100 * (pred == yt).mean()),
+                "minority_recall_%": float(100 * np.mean([rec[k] for k in D.MINORITY])),
+                "agree_with_pytorch_%": float(100 * (pred == ref).mean()),
+                "size_KB": float(size),
+                "latency_ms_batch1": _latency(fn, xt[:1]),
+                "latency_ms_batch256": _latency(fn, xt[:256], reps=30, warm=5),
+            })
+        shutil.copy(fp32, out / fp32.name)
+        shutil.copy(int8, out / int8.name)
+        (out / "deploy_results.json").write_text(json.dumps(rows, indent=1))
+        for r in rows:
+            print({k: (round(v, 3) if isinstance(v, float) else v) for k, v in r.items()})
+        return rows
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
 
 
 if __name__ == "__main__":
